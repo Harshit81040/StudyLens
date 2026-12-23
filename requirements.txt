@@ -1,12 +1,14 @@
-# Day 1: Core UI & PDF Extraction
+# Core UI & PDF Extraction
 streamlit>=1.38.0
 pymupdf>=1.24.0
 pytest>=8.0.0
 
-# Upcoming Phases (uncomment as we progress)
-# sentence-transformers>=3.0.0
-# faiss-cpu>=1.8.0
-# google-genai>=0.3.0
-# numpy>=1.26.0
-# pandas>=2.2.0
-# python-dotenv>=1.0.0
+# Phase 2-3: Embeddings & Vector Search
+sentence-transformers>=3.0.0
+faiss-cpu>=1.8.0
+numpy>=1.26.0
+
+# Phase 4-6: Gemini API & Progress Analytics
+google-genai>=0.3.0
+pandas>=2.2.0
+python-dotenv>=1.0.0
