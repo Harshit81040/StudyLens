@@ -4,7 +4,7 @@ from collections import Counter
 import random
 import re
 
-from src.study_tools import QuizQuestion
+from src.study_tools import Flashcard, QuizQuestion
 from src.vector_store import SearchResult
 
 _STOPWORDS = {
@@ -110,7 +110,7 @@ def offline_generate_notes(context_text: str, style: str = "short") -> str:
     scored = [
         (idx, _score_sentence(sent), sent) for idx, sent in enumerate(sentences)
     ]
-    limit = 8 if style == "short" else 16
+    limit = 8 if style == "short" else (12 if style == "cheat_sheet" else 16)
     top_indices = {
         idx for idx, _, _ in sorted(scored, key=lambda x: x[1], reverse=True)[:limit]
     }
@@ -122,8 +122,13 @@ def offline_generate_notes(context_text: str, style: str = "short") -> str:
     ]
     top_terms = [term for term, _ in Counter(words).most_common(8)]
 
+    label_map = {
+        "short": "Quick Revision",
+        "cheat_sheet": "Exam Cheat Sheet",
+        "detailed": "Detailed Guide",
+    }
     notes_parts = [
-        f"### 📝 Study Notes ({'Quick Revision' if style == 'short' else 'Detailed'} · Offline Mode)",
+        f"### 📝 Study Notes ({label_map.get(style, 'Revision')} · Offline Mode)",
     ]
     if top_terms:
         notes_parts.append("**Key Terms:** " + ", ".join(f"`{t}`" for t in top_terms))
@@ -229,3 +234,70 @@ def offline_generate_quiz(
     if not questions:
         raise ValueError("Could not extract enough quiz questions from this PDF.")
     return questions
+
+
+def offline_generate_flashcards(
+    context_text: str,
+    num_cards: int = 8,
+) -> list[Flashcard]:
+    """Generate active-recall flashcards from definition/key sentences without an API key."""
+    if not context_text.strip():
+        raise ValueError("Study material text is empty.")
+
+    sentences = _split_sentences(context_text[:20000])
+    scored = sorted(
+        sentences,
+        key=lambda s: _score_sentence(s),
+        reverse=True,
+    )
+
+    cards: list[Flashcard] = []
+    used_fronts: set[str] = set()
+    for sent in scored:
+        if len(cards) >= num_cards:
+            break
+        # Try splitting on definition markers for clean Front -> Back cards
+        front = ""
+        back = sent
+        for marker in (" is defined as ", " refers to ", " means ", " is ", " are ", ": "):
+            if marker in sent:
+                left, right = sent.split(marker, 1)
+                if 2 <= len(left.split()) <= 8 and len(right.split()) >= 4:
+                    front = f"What {marker.strip()} {left.strip()}?" if marker == " is " else f"Define: {left.strip()}"
+                    back = sent
+                    break
+        if not front:
+            words = [
+                w for w in re.findall(r"\b[A-Za-z][a-zA-Z]{4,}\b", sent)
+                if w.lower() not in _STOPWORDS
+            ]
+            if not words:
+                continue
+            key_term = max(words, key=len)
+            front = f"Explain the role of '{key_term}' in this context"
+        if front.lower() in used_fronts:
+            continue
+        used_fronts.add(front.lower())
+        cards.append(Flashcard(front=front, back=back, topic="Key Concept"))
+
+    if not cards:
+        raise ValueError("Could not extract enough concepts for flashcards.")
+    return cards
+
+
+def offline_suggested_questions(context_text: str, count: int = 4) -> list[str]:
+    """Generate starter questions from top terms in the uploaded PDF."""
+    if not context_text.strip():
+        return []
+    words = [
+        w
+        for w in re.findall(r"\b[A-Z][a-zA-Z]{3,}\b", context_text[:15000])
+        if w.lower() not in _STOPWORDS
+    ]
+    top_terms = [term for term, _ in Counter(words).most_common(count)]
+    if not top_terms:
+        return [
+            "What are the main concepts covered in this document?",
+            "Summarize the key takeaways from this chapter.",
+        ]
+    return [f"What does the document say about {term}?" for term in top_terms]
