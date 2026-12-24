@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>StudyLens Pro — AI Study Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div id="toast-container" class="toast-container"></div>
+
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon">S</div>
+          <div>
+            <div class="brand-name">StudyLens</div>
+            <div class="brand-sub">Pro Workspace</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-upload">
+        <label class="upload-dropzone" for="pdf-file-input">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span id="upload-label">Upload Study PDF</span>
+          <input type="file" id="pdf-file-input" accept=".pdf" hidden />
+        </label>
+        <button class="btn-ghost-sm" id="btn-load-sample">Load Sample ML Notes</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="ask">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Ask AI</span>
+        </button>
+        <button class="nav-item" data-view="notes">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Notes & Explain</span>
+        </button>
+        <button class="nav-item" data-view="cards">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 10h10"/><path d="M7 14h6"/></svg>
+          <span>Flashcards</span>
+        </button>
+        <button class="nav-item" data-view="quiz">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span>Quiz Simulator</span>
+        </button>
+        <button class="nav-item" data-view="stats">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Stats & Timer</span>
+        </button>
+        <button class="nav-item" data-view="vault">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <span>History & PDF</span>
+        </button>
+        <button class="nav-item" data-view="profile">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Profile & API</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer" id="sidebar-user-card" data-view="profile">
+        <div class="avatar" id="sidebar-avatar">G</div>
+        <div class="user-meta">
+          <div class="user-name" id="sidebar-user-name">Guest Student</div>
+          <div class="user-email" id="sidebar-user-email">guest@studylens.local</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="mobile-brand">
+            <div class="brand-icon sm">S</div>
+            <span class="brand-name sm">StudyLens</span>
+          </div>
+          <div class="doc-badge" id="doc-badge">No PDF loaded</div>
+        </div>
+        <div class="topbar-right">
+          <div class="mode-badge" id="mode-badge">
+            <span class="pulse-dot" id="mode-dot"></span>
+            <span id="mode-text">Free Offline Mode</span>
+          </div>
+          <label class="btn-mobile-upload" for="pdf-file-input" title="Upload PDF">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>PDF</span>
+          </label>
+          <button class="avatar-btn" data-view="profile" title="Profile & Settings">
+            <span id="topbar-avatar">G</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- KPI Summary Bar -->
+      <section class="kpi-strip" id="kpi-strip">
+        <div class="kpi-card">
+          <div class="kpi-label">Pages</div>
+          <div class="kpi-val" id="kpi-pages">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Accuracy</div>
+          <div class="kpi-val" id="kpi-accuracy">0%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Mastered Cards</div>
+          <div class="kpi-val" id="kpi-cards">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Focus Time</div>
+          <div class="kpi-val" id="kpi-focus">0m</div>
+        </div>
+      </section>
+
+      <!-- VIEW 1: ASK AI -->
+      <section class="view active" id="view-ask">
+        <div class="card hero-empty" id="ask-empty-state">
+          <h2>Upload a PDF or try Sample Notes</h2>
+          <p>Ask questions, generate notes, flip 3D flashcards, and take adaptive quizzes — works 100% free offline or with Gemini AI.</p>
+          <div class="empty-actions">
+            <label class="btn-primary" for="pdf-file-input">Upload Study PDF</label>
+            <button class="btn-secondary" id="btn-empty-sample">Try Sample ML Notes</button>
+          </div>
+        </div>
+
+        <div class="chat-workspace hidden" id="chat-workspace">
+          <div class="suggested-bar" id="suggested-bar"></div>
+          <div class="chat-messages" id="chat-messages"></div>
+          <form class="chat-input-bar" id="chat-form">
+            <input type="text" id="chat-input" placeholder="Ask anything about your study material..." autocomplete="off" />
+            <button type="submit" class="btn-primary" id="btn-send-chat">Send</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- VIEW 2: NOTES & EXPLAINER -->
+      <section class="view" id="view-notes">
+        <div class="two-col-grid">
+          <div class="card">
+            <div class="card-head">
+              <h3>Smart Notes Generator</h3>
+              <span class="badge">Markdown</span>
+            </div>
+            <div class="segmented-control" id="note-style-group">
+              <button type="button" class="seg-btn active" data-style="short">Quick Revision</button>
+              <button type="button" class="seg-btn" data-style="detailed">Detailed</button>
+              <button type="button" class="seg-btn" data-style="cheat_sheet">Cheat Sheet</button>
+            </div>
+            <div class="btn-row">
+              <button class="btn-primary" id="btn-gen-notes">Generate Notes</button>
+              <button class="btn-secondary hidden" id="btn-dl-notes">Download .md</button>
+            </div>
+            <div class="markdown-output" id="notes-output">
+              <p class="muted">Select a format and click Generate Notes.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Concept Explainer</h3>
+              <span class="badge">Grounded</span>
+            </div>
+            <form id="explain-form" class="inline-form">
+              <input type="text" id="explain-input" placeholder="e.g., Backpropagation, Overfitting..." />
+              <button type="submit" class="btn-primary">Explain</button>
+            </form>
+            <div class="markdown-output" id="explain-output">
+              <p class="muted">Enter any difficult concept from your PDF to get a clear breakdown.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: 3D FLASHCARDS -->
+      <section class="view" id="view-cards">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Active Recall Flashcards</h3>
+              <p class="muted">Click any card to flip in 3D and track your mastery.</p>
+            </div>
+            <div class="controls-inline">
+              <select id="cards-count" class="select-input">
+                <option value="6">6 Cards</option>
+                <option value="8" selected>8 Cards</option>
+                <option value="12">12 Cards</option>
+              </select>
+              <button class="btn-primary" id="btn-gen-cards">Generate Deck</button>
+            </div>
+          </div>
+
+          <div id="flashcard-stage" class="hidden">
+            <div class="progress-track"><div class="progress-fill" id="card-progress-fill"></div></div>
+            <div class="flip-scene" id="flip-scene">
+              <div class="flip-card" id="flip-card">
+                <div class="flip-face flip-front">
+                  <span class="card-pill" id="card-front-pill">QUESTION</span>
+                  <div class="card-main-text" id="card-front-text"></div>
+                  <span class="tap-hint">Click card to flip</span>
+                </div>
+                <div class="flip-face flip-back">
+                  <span class="card-pill green" id="card-back-pill">ANSWER</span>
+                  <div class="card-main-text" id="card-back-text"></div>
+                  <span class="tap-hint">Click card to flip back</span>
+                </div>
+              </div>
+            </div>
+            <div class="card-actions">
+              <button class="btn-secondary" id="btn-card-prev">Previous</button>
+              <button class="btn-secondary" id="btn-card-flip">Flip Card</button>
+              <button class="btn-success" id="btn-card-gotit">Got It</button>
+              <button class="btn-warning" id="btn-card-again">Review Again</button>
+            </div>
+          </div>
+          <p class="muted" id="cards-empty-msg">Click "Generate Deck" to create interactive flashcards from your PDF.</p>
+        </div>
+      </section>
+
+      <!-- VIEW 4: QUIZ SIMULATOR -->
+      <section class="view" id="view-quiz">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3>Adaptive Quiz Simulator</h3>
+              <p class="muted">Test your knowledge with instant grading and explanations.</p>
+            </div>
+          </div>
+          <div class="quiz-setup-row">
+            <select id="quiz-count" class="select-input">
+              <option value="3">3 Questions</option>
+              <option value="5" selected>5 Questions</option>
+              <option value="8">8 Questions</option>
+              <option value="10">10 Questions</option>
+            </select>
+            <input type="text" id="quiz-focus" class="text-input" placeholder="Focus topic (optional)" />
+            <button class="btn-primary" id="btn-gen-quiz">Start Quiz</button>
+          </div>
+
+          <div id="quiz-container"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: STATS & LIVE POMODORO TIMER -->
+      <section class="view" id="view-stats">
+        <div class="two-col-grid">
+          <div class="card timer-card">
+            <h3>Pomodoro Focus Timer</h3>
+            <p class="muted">Stay focused and log study minutes to your profile.</p>
+            <div class="timer-display" id="timer-display">25:00</div>
+            <div class="segmented-control">
+              <button type="button" class="seg-btn active" data-mins="25">25m Focus</button>
+              <button type="button" class="seg-btn" data-mins="15">15m Sprint</button>
+              <button type="button" class="seg-btn" data-mins="5">5m Break</button>
+            </div>
+            <div class="btn-row center">
+              <button class="btn-primary" id="btn-timer-start">Start</button>
+              <button class="btn-secondary" id="btn-timer-reset">Reset</button>
+              <button class="btn-success" id="btn-timer-log">Log Session</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Topic Mastery</h3>
+              <button class="btn-ghost-sm" id="btn-reset-progress">Reset</button>
+            </div>
+            <div id="weak-topics-banner" class="alert-warn hidden"></div>
+            <div id="topic-bars"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: HISTORY & PDF VAULT -->
+      <section class="view" id="view-vault">
+        <div class="card">
+          <div class="segmented-control" id="vault-tabs">
+            <button type="button" class="seg-btn active" data-vault="chats">Q&A History</button>
+            <button type="button" class="seg-btn" data-vault="notes">Saved Notes</button>
+            <button type="button" class="seg-btn" data-vault="pdf">PDF Pages</button>
+          </div>
+          <div id="vault-content"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 7: USER PROFILE & API SETTINGS -->
+      <section class="view" id="view-profile">
+        <div class="two-col-grid">
+          <div class="card">
+            <h3>User Profile & Sign-In</h3>
+            <div class="profile-banner">
+              <div class="avatar lg" id="profile-avatar">G</div>
+              <div>
+                <div class="profile-name" id="profile-name">Guest Student</div>
+                <div class="muted" id="profile-email">guest@studylens.local</div>
+                <span class="badge" id="profile-provider">LOCAL PROFILE</span>
+              </div>
+            </div>
+
+            <div id="google-oauth-box" class="hidden">
+              <a id="btn-google-signin" class="btn-google" href="#">Sign in with Google</a>
+            </div>
+
+            <form id="login-form" class="stack-form">
+              <label>Display Name</label>
+              <input type="text" id="login-name" placeholder="Enter your name" required />
+              <label>Email Address</label>
+              <input type="email" id="login-email" placeholder="you@gmail.com" required />
+              <div class="btn-row">
+                <button type="submit" class="btn-primary">Save / Switch Profile</button>
+                <button type="button" class="btn-secondary" id="btn-logout">Sign Out</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3>AI Engine & Gemini API Key</h3>
+            <p class="muted">StudyLens works 100% free in Offline Mode. Add a free Gemini key anytime for full generative AI.</p>
+            <form id="apikey-form" class="stack-form">
+              <label>Gemini API Key (Optional)</label>
+              <input type="password" id="apikey-input" placeholder="AIza..." />
+              <button type="submit" class="btn-primary">Save API Key</button>
+            </form>
+            <div class="guide-box">
+              <strong>How to get a FREE Gemini API Key (30 sec):</strong>
+              <ol>
+                <li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> and sign in with Gmail.</li>
+                <li>Click <strong>Create API key</strong>.</li>
+                <li>Copy & paste it above and click Save.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile & Tablet Fixed Bottom App Navigation -->
+    <nav class="bottom-nav" id="bottom-nav">
+      <button class="bnav-item active" data-view="ask">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Ask</span>
+      </button>
+      <button class="bnav-item" data-view="notes">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span>Notes</span>
+      </button>
+      <button class="bnav-item" data-view="cards">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 10h10"/></svg>
+        <span>Cards</span>
+      </button>
+      <button class="bnav-item" data-view="quiz">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/></svg>
+        <span>Quiz</span>
+      </button>
+      <button class="bnav-item" data-view="stats">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>Stats</span>
+      </button>
+      <button class="bnav-item" data-view="vault">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <span>Vault</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
