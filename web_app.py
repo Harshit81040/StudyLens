@@ -30,7 +30,7 @@ from src.offline_tools import (
     offline_generate_quiz,
     offline_suggested_questions,
 )
-from src.pdf_parser import PDFExtractionResult, PageText, extract_text_from_pdf
+from src.pdf_parser import PDFExtractionResult, PDFPageContent, extract_text_from_pdf
 from src.progress_tracker import ProgressTracker
 from src.rag_engine import DEFAULT_GEMINI_MODEL, GeminiStudyClient
 from src.study_tools import (
@@ -216,36 +216,30 @@ async def api_upload_pdf(request: Request):
 
 
 async def api_load_sample(request: Request):
+    p1_text = (
+        "Machine Learning is a branch of artificial intelligence that enables computers to learn patterns "
+        "from data without being explicitly programmed. Supervised learning trains models on labeled datasets "
+        "to perform classification or regression. Unsupervised learning discovers hidden structures, such as "
+        "clusters or dimensionality reductions, in unlabeled data. Reinforcement learning optimizes an agent's "
+        "actions through trial-and-error rewards in an environment."
+    )
+    p2_text = (
+        "Neural Networks consist of interconnected layers of artificial neurons that transform inputs using "
+        "weights, biases, and non-linear activation functions like ReLU or Sigmoid. Backpropagation is the "
+        "core algorithm used to train neural networks by computing gradients of the loss function with respect "
+        "to each weight via the chain rule. Gradient Descent updates weights in the opposite direction of the "
+        "gradient to minimize prediction error."
+    )
+    p3_text = (
+        "Overfitting occurs when a model memorizes noise in the training data and performs poorly on unseen "
+        "test data. Regularization techniques such as Dropout, L2 Weight Decay, and Early Stopping help prevent "
+        "overfitting. Cross-Validation splits data into k folds to reliably estimate generalization performance. "
+        "Transformers use Self-Attention mechanisms to model long-range dependencies in text and power modern LLMs."
+    )
     sample_pages = [
-        PageText(
-            page_number=1,
-            text=(
-                "Machine Learning is a branch of artificial intelligence that enables computers to learn patterns "
-                "from data without being explicitly programmed. Supervised learning trains models on labeled datasets "
-                "to perform classification or regression. Unsupervised learning discovers hidden structures, such as "
-                "clusters or dimensionality reductions, in unlabeled data. Reinforcement learning optimizes an agent's "
-                "actions through trial-and-error rewards in an environment."
-            ),
-        ),
-        PageText(
-            page_number=2,
-            text=(
-                "Neural Networks consist of interconnected layers of artificial neurons that transform inputs using "
-                "weights, biases, and non-linear activation functions like ReLU or Sigmoid. Backpropagation is the "
-                "core algorithm used to train neural networks by computing gradients of the loss function with respect "
-                "to each weight via the chain rule. Gradient Descent updates weights in the opposite direction of the "
-                "gradient to minimize prediction error."
-            ),
-        ),
-        PageText(
-            page_number=3,
-            text=(
-                "Overfitting occurs when a model memorizes noise in the training data and performs poorly on unseen "
-                "test data. Regularization techniques such as Dropout, L2 Weight Decay, and Early Stopping help prevent "
-                "overfitting. Cross-Validation splits data into k folds to reliably estimate generalization performance. "
-                "Transformers use Self-Attention mechanisms to model long-range dependencies in text and power modern LLMs."
-            ),
-        ),
+        PDFPageContent(page_number=1, text=p1_text, char_count=len(p1_text)),
+        PDFPageContent(page_number=2, text=p2_text, char_count=len(p2_text)),
+        PDFPageContent(page_number=3, text=p3_text, char_count=len(p3_text)),
     ]
     full_text = "\n\n".join(p.text for p in sample_pages)
     pdf_res = PDFExtractionResult(
