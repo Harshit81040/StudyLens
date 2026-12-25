@@ -1,6 +1,7 @@
 """StudyLens Pro — Starlette + Uvicorn Web Application Backend."""
 
 from dataclasses import asdict
+import json
 import os
 from pathlib import Path
 from dotenv import load_dotenv
@@ -102,6 +103,34 @@ def _build_index_from_pdf(pdf_res: PDFExtractionResult, chunk_size: int = 250, o
     _ACTIVE_STORE = store
 
 
+DEFAULT_SYLLABUS_PATH = Path("data/rgpv_vsem_aiml_syllabus.json")
+
+
+def _load_default_syllabus() -> PDFExtractionResult | None:
+    """Load the pre-trained 13-page RGPV V-Sem CSE-AIML syllabus into FAISS."""
+    if not DEFAULT_SYLLABUS_PATH.exists():
+        return None
+    raw = json.loads(DEFAULT_SYLLABUS_PATH.read_text(encoding="utf-8"))
+    pages = [
+        PDFPageContent(
+            page_number=int(p["page_number"]),
+            text=str(p["text"]),
+            char_count=len(str(p["text"])),
+        )
+        for p in raw.get("pages", [])
+    ]
+    full_text = "\n\n".join(p.text for p in pages)
+    pdf_res = PDFExtractionResult(
+        filename=str(raw.get("filename", "RGPV_V_Sem_CSE_AIML_Syllabus.pdf")),
+        total_pages=len(pages),
+        pages=pages,
+        full_text=full_text,
+        total_chars=len(full_text),
+    )
+    _build_index_from_pdf(pdf_res)
+    return pdf_res
+
+
 async def index_page(request: Request):
     global _ACTIVE_USER
     code = request.query_params.get("code")
@@ -115,6 +144,8 @@ async def index_page(request: Request):
 
 
 async def api_state(request: Request):
+    if _ACTIVE_PDF is None:
+        _load_default_syllabus()
     history = _get_history_store()
     tracker = _get_progress_tracker()
     df = tracker.topic_summary()
@@ -216,40 +247,9 @@ async def api_upload_pdf(request: Request):
 
 
 async def api_load_sample(request: Request):
-    p1_text = (
-        "Machine Learning is a branch of artificial intelligence that enables computers to learn patterns "
-        "from data without being explicitly programmed. Supervised learning trains models on labeled datasets "
-        "to perform classification or regression. Unsupervised learning discovers hidden structures, such as "
-        "clusters or dimensionality reductions, in unlabeled data. Reinforcement learning optimizes an agent's "
-        "actions through trial-and-error rewards in an environment."
-    )
-    p2_text = (
-        "Neural Networks consist of interconnected layers of artificial neurons that transform inputs using "
-        "weights, biases, and non-linear activation functions like ReLU or Sigmoid. Backpropagation is the "
-        "core algorithm used to train neural networks by computing gradients of the loss function with respect "
-        "to each weight via the chain rule. Gradient Descent updates weights in the opposite direction of the "
-        "gradient to minimize prediction error."
-    )
-    p3_text = (
-        "Overfitting occurs when a model memorizes noise in the training data and performs poorly on unseen "
-        "test data. Regularization techniques such as Dropout, L2 Weight Decay, and Early Stopping help prevent "
-        "overfitting. Cross-Validation splits data into k folds to reliably estimate generalization performance. "
-        "Transformers use Self-Attention mechanisms to model long-range dependencies in text and power modern LLMs."
-    )
-    sample_pages = [
-        PDFPageContent(page_number=1, text=p1_text, char_count=len(p1_text)),
-        PDFPageContent(page_number=2, text=p2_text, char_count=len(p2_text)),
-        PDFPageContent(page_number=3, text=p3_text, char_count=len(p3_text)),
-    ]
-    full_text = "\n\n".join(p.text for p in sample_pages)
-    pdf_res = PDFExtractionResult(
-        filename="Sample_Machine_Learning_Notes.pdf",
-        total_pages=len(sample_pages),
-        pages=sample_pages,
-        full_text=full_text,
-        total_chars=len(full_text),
-    )
-    _build_index_from_pdf(pdf_res)
+    pdf_res = _load_default_syllabus()
+    if pdf_res is None:
+        return JSONResponse({"error": "Default syllabus dataset not found."}, status_code=404)
     return JSONResponse({"ok": True, "filename": pdf_res.filename})
 
 
